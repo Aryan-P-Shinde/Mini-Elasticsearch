@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini Elasticsearch</title>
+<style>
+:root{--bg:#f3efe7;--ink:#1f1c17;--muted:#645d51;--rule:#d8d0c0;--tint:#e9e3d6;--accent:#1f5f5b;--on:#fbf9f4;--warn:#9a3b1f;
+--serif:Charter,"Iowan Old Style","Palatino Linotype",Georgia,serif;--sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,Consolas,Menlo,monospace;
+--u:.5rem;--gap:calc(var(--u)*3)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 var(--sans)}
+a{color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:68rem;margin:0 auto;padding:0 var(--gap)}
+header{border-bottom:1px solid var(--rule);padding:var(--gap) 0}
+header .wrap{display:flex;flex-wrap:wrap;gap:var(--u) var(--gap);align-items:baseline;justify-content:space-between}
+.brand{font:600 1.5rem/1.2 var(--serif);margin:0}.meta{font:.875rem var(--mono);color:var(--muted)}
+nav{display:flex;gap:var(--gap);align-items:center;flex-wrap:wrap}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--ink);background:transparent;padding:.4rem .9rem;border-radius:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}button:disabled{opacity:.5;cursor:default}
+input,select,textarea{background:var(--on);border:1px solid #7d7562;border-radius:2px;padding:.45rem .6rem;min-width:0;width:100%}
+label{display:block;font-size:.875rem;color:var(--muted);margin-bottom:.2rem}
+.sr{position:absolute;left:-9999px}
+#bar{display:flex;gap:var(--u);padding:var(--gap) 0}#bar input{font-size:1.125rem;padding:.65rem .8rem}#bar button{white-space:nowrap}
+main.wrap{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:calc(var(--gap)*2);padding-bottom:calc(var(--gap)*3)}
+aside h2,.facet h3{font:600 .8rem var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:var(--gap) 0 var(--u)}
+aside h2:first-child{margin-top:0}
+.ctl{margin-bottom:var(--gap)}.row{display:flex;gap:var(--u)}
+.opts label{display:flex;gap:var(--u);align-items:center;color:var(--ink);font-size:1rem;margin:0}.opts input{width:auto}
+ul{list-style:none;margin:0;padding:0}
+.facet li button{display:flex;justify-content:space-between;width:100%;gap:var(--u);border:0;border-bottom:1px solid var(--rule);padding:.35rem 0;text-align:left;border-radius:0}
+.facet li button[aria-pressed=true]{color:var(--accent);font-weight:600}.facet .n{font-family:var(--mono);font-size:.85rem}
+.bars li button{display:grid;grid-template-columns:5rem 1fr 2rem;gap:var(--u);align-items:center;border:0;padding:.15rem 0;width:100%;font-size:.85rem;text-align:left}
+.bars i{display:block;height:.55rem;background:var(--accent);min-width:2px}
+.status{display:flex;justify-content:space-between;gap:var(--gap);flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:var(--u);font-size:.9rem;color:var(--muted)}
+.hit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--u) var(--gap);padding:var(--gap) 0;border-bottom:1px solid var(--rule)}
+.hit h3{font:600 1.25rem/1.3 var(--serif);margin:0;overflow-wrap:anywhere}.hit p{margin:.3rem 0 0;overflow-wrap:anywhere}
+.score{font:.85rem var(--mono);color:var(--muted);text-align:right}.fields{font:.85rem var(--mono);color:var(--muted);margin-top:.4rem;overflow-wrap:anywhere}
+mark{background:var(--tint);color:inherit;border-bottom:2px solid var(--accent)}
+.acts{display:flex;gap:var(--gap);margin-top:.4rem;font-size:.875rem}.acts button{border:0;padding:0;color:var(--accent);text-decoration:underline}.acts .del{color:var(--warn)}
+pre{grid-column:1/-1;margin:0;padding:var(--u);background:var(--tint);font:.8rem/1.5 var(--mono);overflow:auto;max-width:100%}
+.msg{padding:calc(var(--gap)*2) 0;max-width:34rem}.msg h2{font:600 1.25rem var(--serif);margin:0 0 var(--u)}.msg.err h2{color:var(--warn)}
+.sk{height:5.5rem;border-bottom:1px solid var(--rule);background:linear-gradient(90deg,var(--tint),var(--bg),var(--tint));background-size:200% 100%;animation:p 1.4s linear infinite}
+@keyframes p{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+dialog{border:1px solid var(--ink);background:var(--bg);color:var(--ink);max-width:30rem;width:calc(100% - 2rem);padding:var(--gap);border-radius:2px}
+dialog::backdrop{background:rgba(31,28,23,.4)}dialog h2{font:600 1.25rem var(--serif);margin:0 0 var(--gap)}dialog .ctl{margin-bottom:var(--u)}
+footer{border-top:1px solid var(--rule);padding:var(--gap) 0;font-size:.875rem;color:var(--muted)}footer .wrap{display:flex;gap:var(--gap);flex-wrap:wrap}
+@media(max-width:52rem){main.wrap{grid-template-columns:minmax(0,1fr);gap:0}aside{border-bottom:1px solid var(--rule);margin-bottom:var(--gap)}
+aside>div{display:none}aside[data-open] >div{display:block}#ft{display:inline-block}.hit{grid-template-columns:minmax(0,1fr)}.score{text-align:left}}
+@media(min-width:52.01rem){#ft{display:none}}
+</style></head><body>
+<header><div class="wrap"><h1 class="brand">Mini Elasticsearch</h1>
+<nav><span class="meta" id="count">connecting</span><button id="add">Add document</button><a href="/docs">API reference</a></nav></div></header>
+<div class="wrap"><form id="bar" role="search"><label class="sr" for="q">Search documents</label>
+<input id="q" type="search" placeholder="Search, e.g. distributed systems, mach*, sys~1, &quot;exact phrase&quot;" autocomplete="off"><button class="primary">Search</button></form></div>
+<main class="wrap"><aside aria-label="Filters"><button id="ft" type="button" aria-expanded="false">Filters and sorting</button><div>
+<h2>Match</h2><div class="opts ctl"><label><input type="radio" name="op" value="or" checked> Any word</label><label><input type="radio" name="op" value="and"> All words</label></div>
+<div class="ctl"><label for="sort">Sort by</label><select id="sort"><option value="">Relevance</option></select></div><div id="filters"></div></div></aside>
+<section aria-live="polite" aria-busy="false"><div class="status" id="status" hidden></div><div id="out"></div></section></main>
+<dialog id="dlg"><form method="dialog" id="form"><h2>Add a document</h2><div id="fields"></div><p id="ferr" role="alert" class="meta" style="color:var(--warn)"></p>
+<div class="row"><button class="primary" id="save" value="save">Save</button><button type="button" id="cancel">Cancel</button></div></form></dialog>
+<footer><div class="wrap"><a href="/ui/legal#terms">Terms of Service</a><a href="/ui/legal#privacy">Privacy Policy</a><span>Runs against this server only. No cookies, no analytics.</span></div></footer>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const NUM=["int","float"],S={schema:{},f:{},k:20,seq:0};
+const SAMPLE=[["How inverted indexes work","An inverted index maps every term to the documents that contain it, so a query reads only the postings it needs.","acme",9.5,"2025-01-12"],["Ranking with BM25","BM25 scores a document by term frequency, inverse document frequency and length normalisation.","acme",12,"2025-01-30"],["Immutable segments and merging","Writes create small immutable segments that are merged in the background to keep searches fast.","bolt",20,"2025-02-08"],["Fuzzy matching with automata","A Levenshtein automaton walks the term dictionary and visits only terms within the edit distance.","bolt",15.25,"2025-02-19"],["Sharding and routing","A document id is hashed to pick the shard, and a query is sent to every shard and merged.","crest",30,"2025-03-03"],["Replicas and failover","Each shard keeps replica copies, and a replica is promoted when the primary stops answering.","crest",24,"2025-03-21"],["Approximate nearest neighbours","HNSW builds a layered graph so a vector query reaches its neighbours without scanning every vector.","acme",18,"2025-04-02"],["Hybrid search with rank fusion","Reciprocal rank fusion combines text and vector rankings without comparing their raw scores.","bolt",22,"2025-04-15"],["Aggregations over all matches","Facets and histograms are computed per segment and merged, so counts cover every match, not just the top hits.","crest",27.5,"2025-05-06"],["Percentiles with a t-digest","A t-digest keeps a compact summary that merges across segments and shards with small rank error.","acme",14,"2025-05-20"],["Leader election with Raft","Coordinators elect a leader and commit the cluster state, so a replacement never promotes a stale copy.","bolt",35,"2025-06-04"],["Prefix and wildcard queries","A prefix is a range scan of the sorted term dictionary, while wildcards need an automaton.","crest",11,"2025-06-18"]];
+async function api(p,o){let r;try{r=await fetch(p,{headers:{"content-type":"application/json"},...o})}catch(e){throw new Error("Cannot reach the server at "+location.origin+". Is it running?")}
+let j=null;try{j=await r.json()}catch(e){}if(!r.ok){const d=j&&(j.detail||j.error),m=typeof d==="string"?d:d?JSON.stringify(d):"HTTP "+r.status;throw new Error(r.status===503?"The cluster is unavailable: "+m:m)}return j}
+function emptyIndex(){note("This index is empty","Add a document, or load 12 sample documents (simulated content about search engines) to try the search.","",["Load sample documents",loadSample,"primary"])}
+function note(h,t,cls,btn){const m=el("div","msg "+(cls||""));m.append(el("h2",0,h),el("p",0,t));if(btn){const b=el("button",btn[2]||"",btn[0]);b.onclick=btn[1];m.append(b)}$("#out").replaceChildren(m)}
+function hl(node,text,terms){if(!terms.length){node.textContent=text;return}const re=new RegExp("("+terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","gi");
+text.split(re).forEach((p,i)=>node.append(i%2?Object.assign(el("mark"),{textContent:p}):document.createTextNode(p)))}
+function dayAfter(d){const x=new Date(d+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10)}
+function buildFilters(){const box=$("#filters"),so=$("#sort");box.replaceChildren();so.replaceChildren(new Option("Relevance",""));
+const names=Object.keys(S.schema);if(!names.length){box.append(el("p","meta","No filterable fields. Start the server with MINI_ES_DOC_VALUES=\"price=float,brand=keyword,created=date\" to get filters and sorting."));return}
+for(const n of names){const t=S.schema[n];so.append(new Option(n+" (low to high)",n+":asc"),new Option(n+" (high to low)",n+":desc"));
+const s=el("div","ctl"+(t==="keyword"?" facet":""));s.dataset.f=n;
+if(t==="keyword"){s.append(el("h3",0,n),el("ul"))}else{const ids=n+"-a",idb=n+"-b",ty=t==="date"?"date":"number";s.append(el("h3",0,n));const r=el("div","row");
+for(const [id,lab] of [[ids,"from"],[idb,"to"]]){const w=el("div"),l=el("label",0,n+" "+(t==="date"?lab:lab==="from"?"min":"max"));l.htmlFor=id;const i=el("input");i.id=id;i.type=ty;if(ty==="number")i.step="any";i.onchange=()=>run();w.append(l,i);r.append(w)}
+s.append(r);if(t==="date")s.append(el("ul","bars"))}box.append(s)}}
+function gather(){const f={};for(const n in S.schema){const t=S.schema[n];if(t==="keyword"){if(S.f[n]&&S.f[n].length)f[n]=S.f[n]}else{const a=$("#"+n+"-a").value,b=$("#"+n+"-b").value,r={};
+if(t==="date"){if(a)r.gte=a;if(b)r.lt=dayAfter(b)}else{if(a!=="")r.gte=+a;if(b!=="")r.lte=+b}if(Object.keys(r).length)f[n]=r}}return f}
+async function run(more){const id=++S.seq,q=$("#q").value.trim();if(!more)S.k=20;const body={k:S.k,operator:document.querySelector("[name=op]:checked").value,filters:gather(),aggs:{}};
+if(q)body.query=q;if($("#sort").value)body.sort=[$("#sort").value];for(const n in S.schema){const t=S.schema[n];if(t==="keyword")body.aggs[n]={terms:{field:n,size:8}};if(t==="date")body.aggs[n]={date_histogram:{field:n,calendar_interval:"month"}}}
+if(!Object.keys(body.filters).length)delete body.filters;if(!Object.keys(body.aggs).length)delete body.aggs;
+if(!q&&!body.filters&&!body.sort&&!body.aggs){$("#status").hidden=true;return S.docs?note("Search the index",S.docs+(S.docs===1?" document is":" documents are")+" indexed. Enter a query above. Start the server with MINI_ES_DOC_VALUES to also browse with filters."):emptyIndex()}
+$("section").setAttribute("aria-busy","true");const sk=setTimeout(()=>{if(id===S.seq&&!more)$("#out").replaceChildren(...[1,2,3].map(()=>el("div","sk")))},120);
+try{const r=await api("/_search",{method:"POST",body:JSON.stringify(body)});if(id!==S.seq)return;render(r,q,body)}catch(e){if(id===S.seq)note("The search failed",e.message,"err",["Retry",()=>run()])}
+finally{clearTimeout(sk);if(id===S.seq)$("section").setAttribute("aria-busy","false")}}
+function render(r,q,body){const st=$("#status");st.hidden=false;st.replaceChildren(el("span",0,r.total+(r.total===1?" match":" matches")+(q?" for \u201c"+q+"\u201d":"")),el("span","meta",r.took_ms+" ms"));
+const ag=r.aggregations||{};for(const n in S.schema){const t=S.schema[n],box=document.querySelector('[data-f="'+n+'"] ul');if(!box||!ag[n])continue;box.replaceChildren();
+if(t==="keyword"){const sel=S.f[n]||[],seen=new Set(),rows=ag[n].buckets.map(b=>[b.key,b.doc_count]);sel.forEach(k=>{if(!rows.some(x=>x[0]===k))rows.push([k,0])});
+for(const [k,c] of rows){const li=el("li"),b=el("button");b.type="button";b.setAttribute("aria-pressed",sel.includes(k));b.append(el("span",0,k),el("span","n",c));b.onclick=()=>{S.f[n]=sel.includes(k)?sel.filter(x=>x!==k):[...sel,k];run()};li.append(b);box.append(li)}}
+else{const mx=Math.max(1,...ag[n].buckets.map(b=>b.doc_count));for(const b of ag[n].buckets){const d=b.key_as_string.slice(0,10),e=new Date(b.key),last=new Date(Date.UTC(e.getUTCFullYear(),e.getUTCMonth()+1,0)).toISOString().slice(0,10);
+const li=el("li"),bt=el("button"),w=el("span",0,d.slice(0,7)),bar=el("i");bar.style.width=Math.round(b.doc_count/mx*100)+"%";bt.type="button";bt.append(w,bar,el("span","n",b.doc_count));bt.onclick=()=>{$("#"+n+"-a").value=d;$("#"+n+"-b").value=last;run()};li.append(bt);box.append(li)}}}
+if(!r.hits.length){const anyFilter=body.filters||q;if(anyFilter)return note("No matches","Nothing matched. Try fewer words, switch to Any word, or clear the filters.");
+return emptyIndex()}
+const out=$("#out");out.replaceChildren();const terms=(q||"").split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>1&&!/^(and|or|not)$/i.test(w));
+for(const h of r.hits){const s=h.source||{},a=el("article","hit"),c=el("div"),t=el("h3");hl(t,String(s.title||h.id),terms);c.append(t);
+if(s.body){const p=el("p");const x=String(s.body);hl(p,x.length>240?x.slice(0,240)+"\u2026":x,terms);c.append(p)}
+const ex=Object.entries(s).filter(([k])=>!["id","title","body","vector"].includes(k));if(ex.length)c.append(el("div","fields",ex.map(([k,v])=>k+" "+v).join("  \u00b7  ")));
+const acts=el("div","acts"),sb=el("button",0,"Show source"),db=el("button","del","Delete");sb.type=db.type="button";const pre=el("pre");pre.hidden=true;pre.textContent=JSON.stringify(s,null,2);
+sb.onclick=()=>{pre.hidden=!pre.hidden;sb.textContent=pre.hidden?"Show source":"Hide source"};db.onclick=async()=>{if(!confirm("Delete document "+h.id+"?"))return;try{await api("/docs/"+encodeURIComponent(h.id),{method:"DELETE"});refresh()}catch(e){note("Delete failed",e.message,"err")}};
+acts.append(sb,db);c.append(acts);const sc=el("div","score",q?h.score.toFixed(2):"id "+h.id);a.append(c,sc,pre);out.append(a)}
+if(r.total>r.hits.length){const m=el("button",0,"Show more ("+(r.total-r.hits.length)+" left)");m.style.marginTop="1.5rem";m.onclick=()=>{S.k+=20;run(true)};out.append(m)}}
+async function refresh(){try{const s=await api("/_stats");S.docs=s.live_docs;$("#count").textContent=s.live_docs+(s.live_docs===1?" document":" documents");S.schema=s.doc_values||{};if(!$("#filters").children.length||JSON.stringify(S.schema)!==S.shape){S.shape=JSON.stringify(S.schema);buildFilters()}}catch(e){$("#count").textContent="offline";note("Cannot load the index",e.message,"err",["Retry",refresh]);return}run()}
+async function loadSample(){try{await api("/_bulk",{method:"POST",body:JSON.stringify({docs:SAMPLE.map((d,i)=>({id:"sample-"+(i+1),title:d[0],body:d[1],brand:d[2],price:d[3],created:d[4]}))})});refresh()}catch(e){note("Could not load samples",e.message,"err",["Retry",loadSample])}}
+$("#bar").onsubmit=e=>{e.preventDefault();run()};let tm;$("#q").oninput=()=>{clearTimeout(tm);tm=setTimeout(run,250)};
+document.querySelectorAll("[name=op]").forEach(r=>r.onchange=()=>run());$("#sort").onchange=()=>run();
+$("#ft").onclick=()=>{const a=$("aside"),o=a.hasAttribute("data-open");o?a.removeAttribute("data-open"):a.setAttribute("data-open","");$("#ft").setAttribute("aria-expanded",!o)};
+document.addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#q").focus()}});
+$("#add").onclick=()=>{const f=$("#fields");f.replaceChildren();$("#ferr").textContent="";const spec=[["id","text","Id (required)"],["title","text","Title"],["body","textarea","Body"],...Object.entries(S.schema).map(([n,t])=>[n,t==="date"?"date":NUM.includes(t)?"number":"text",n])];
+for(const [n,ty,lab] of spec){const d=el("div","ctl"),l=el("label",0,lab),i=ty==="textarea"?el("textarea"):el("input");if(ty==="textarea")i.rows=4;else{i.type=ty;if(ty==="number")i.step="any"}i.id="f-"+n;i.name=n;l.htmlFor=i.id;d.append(l,i);f.append(d)}$("#dlg").showModal();$("#f-id").focus()};
+$("#cancel").onclick=()=>$("#dlg").close();
+$("#form").onsubmit=async e=>{e.preventDefault();const doc={};for(const i of $("#fields").querySelectorAll("input,textarea")){if(i.value==="")continue;doc[i.name]=i.type==="number"?+i.value:i.value}
+const id=doc.id;delete doc.id;if(!id){$("#ferr").textContent="An id is required.";return}$("#save").disabled=true;
+try{await api("/docs/"+encodeURIComponent(id),{method:"PUT",body:JSON.stringify(doc)});$("#dlg").close();refresh()}catch(x){$("#ferr").textContent=x.message}finally{$("#save").disabled=false}};
+refresh();
+</script></body></html>
